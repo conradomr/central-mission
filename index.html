@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Central Mission</title>
+  <style>
+
+    .mc-card { margin-bottom: 16px; }
+    .mc-title { font-size: 1.6rem; line-height: 1.25; margin: 4px 0 6px; font-weight: 700; word-break: break-word; }
+    .mc-note { white-space: pre-wrap; word-break: break-word; margin: 0 0 8px; }
+    .mc-progress { font-size: 0.85rem; }
+    .mc-subtasks { list-style: none; padding: 0; margin: 10px 0; }
+    .mc-subtasks li {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--divider-color, rgba(127,127,127,0.18));
+    }
+    .mc-subtasks li:last-child { border-bottom: 0; }
+    .mc-subtasks input[type="checkbox"] { margin-top: 3px; }
+    .mc-subtasks .mc-st-title { flex: 1; word-break: break-word; }
+    .mc-subtasks .mc-st-done { text-decoration: line-through; opacity: 0.7; }
+    .mc-subtasks .mc-st-title[data-act] { cursor: pointer; }
+    .mc-actions { margin-top: 12px; }
+    .mc-history-title { font-weight: 600; word-break: break-word; }
+    .mc-badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; margin-left: 6px; }
+    .mc-badge-completed { background: rgba(76,175,80,0.18); color: var(--color-success, #2e7d32); }
+    .mc-badge-replaced { background: rgba(255,152,0,0.18); color: var(--color-warning, #e65100); }
+    .mc-badge-removed { background: rgba(127,127,127,0.18); color: var(--text-color-muted, #666); }
+    .mc-empty { padding: 8px 0; }
+  </style>
+</head>
+<body>
+  <main class="page stack">
+    <div id="mc-app">
+      <p class="text-muted" id="mc-loading">Loading…</p>
+    </div>
+  </main>
+
+  <script>
+
+
+    var state = { version: 1, currentTaskId: null, startedAt: null, history: [] };
+    var tasksCache = [];
+    var archivedIds = {};
+    var editMode = false;
+    var editingSubtaskId = null;
+    var LANG = 'en';
+    var STR = {};
+
+
+    var KEYS = [
+      'LOADING',
+      'EMPTY.HEADLINE', 'EMPTY.DESCRIPTION', 'EMPTY.CREATE_LABEL', 'EMPTY.CREATE_PLACEHOLDER',
+      'EMPTY.NOTES_LABEL', 'EMPTY.NOTES_PLACEHOLDER', 'EMPTY.SET', 'EMPTY.PICK_LABEL',
+      'EMPTY.PICK_PLACEHOLDER', 'EMPTY.NO_TASKS', 'EMPTY.USE_PICKED',
+      'EDIT.TITLE', 'EDIT.NOTES', 'EDIT.SAVE', 'EDIT.CANCEL',
+      'SUBTASKS.EMPTY', 'SUBTASKS.COMPLETE_ARIA', 'SUBTASKS.DELETE_ARIA', 'SUBTASKS.EDIT_ARIA',
+      'SUBTASKS.MOVE_UP_ARIA', 'SUBTASKS.MOVE_DOWN_ARIA', 'SUBTASKS.NEW_PLACEHOLDER',
+      'SUBTASKS.ADD', 'SUBTASKS.HEADING', 'SUBTASKS.PROGRESS',
+      'CURRENT.HEADLINE', 'CURRENT.SINCE', 'CURRENT.COMPLETE', 'CURRENT.SWAP', 'CURRENT.EDIT',
+      'CURRENT.CANCEL_EDIT',
+      'HISTORY.EMPTY', 'HISTORY.SUMMARY', 'HISTORY.ENDED', 'HISTORY.COMPLETED', 'HISTORY.REPLACED',
+      'HISTORY.TASK_DELETED', 'HISTORY.ARCHIVED', 'HISTORY.REOPEN', 'HISTORY.REOPEN_TITLE',
+      'HISTORY.DELETE_TASK_TITLE', 'HISTORY.REMOVE_TITLE', 'HISTORY.DELETE_ARIA',
+      'DIALOG.DELETE_SUBTASK_TITLE', 'DIALOG.DELETE_SUBTASK_CONTENT', 'DIALOG.DELETE_MISSION_TITLE',
+      'DIALOG.DELETE_MISSION_CONTENT', 'DIALOG.REMOVE_MISSION_CONTENT', 'DIALOG.DELETE', 'DIALOG.CANCEL',
+      'SNACK.LOAD_FAILED', 'SNACK.SAVE_FAILED', 'SNACK.READ_FAILED', 'SNACK.NAME_REQUIRED',
+      'SNACK.MISSION_SET', 'SNACK.CREATE_FAILED', 'SNACK.PICK_REQUIRED', 'SNACK.PICKED',
+      'SNACK.SUBTASK_CREATE_FAILED', 'SNACK.SUBTASK_UPDATE_FAILED', 'SNACK.SUBTASK_DELETE_FAILED',
+      'SNACK.SUBTASK_REORDER_FAILED',
+      'SNACK.TITLE_REQUIRED', 'SNACK.UPDATED', 'SNACK.UPDATE_FAILED', 'SNACK.FINISHED_COMPLETED',
+      'SNACK.FINISHED_REPLACED', 'SNACK.FINISH_FAILED', 'SNACK.TASK_GONE', 'SNACK.REOPENED',
+      'SNACK.REOPEN_FAILED', 'SNACK.DELETED', 'SNACK.DELETE_FAILED'
+    ];
+
+    function esc(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function interpolate(text, params) {
+      if (!params) return String(text);
+      return String(text).replace(/\{\{(\w+)\}\}/g, function (match, key) {
+        return params[key] == null ? '' : String(params[key]);
+      });
+    }
+
+    function t(key, params) {
+      return interpolate(STR[key] || key, params);
+    }
+
+    async function loadLanguage() {
+      try {
+        var lang = await PluginAPI.getCurrentLanguage();
+        if (typeof lang === 'string' && lang) LANG = lang;
+      } catch (e) {
+        LANG = navigator.language || 'en';
+      }
+      document.documentElement.lang = LANG;
+    }
+
+    async function loadStrings() {
+      var results = await Promise.all(KEYS.map(function (key) {
+        return Promise.resolve(PluginAPI.translate(key)).then(function (value) {
+          return [key, typeof value === 'string' && value ? value : key];
+        }).catch(function () {
+          return [key, key];
+        });
+      }));
+      var next = {};
+      results.forEach(function (pair) { next[pair[0]] = pair[1]; });
+      STR = next;
+    }
+
+    function formatDate(value) {
+      if (!value) return '';
+      var date = new Date(value);
+      if (isNaN(date.getTime())) return '';
+      try {
+        return date.toLocaleDateString(LANG || 'en', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      } catch (e) {
+        return date.toLocaleDateString('en', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      }
+    }
+
+    function snack(msg, type) {
+      try { PluginAPI.showSnack({ msg: msg, type: type || 'INFO' }); } catch (e) {}
+    }
+
+    async function loadState() {
+      try {
+        var raw = await PluginAPI.loadSyncedData();
+        var loaded = { version: 1, currentTaskId: null, startedAt: null, history: [] };
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            if (typeof parsed.currentTaskId === 'string') loaded.currentTaskId = parsed.currentTaskId;
+            if (typeof parsed.startedAt === 'string') loaded.startedAt = parsed.startedAt;
+            if (Array.isArray(parsed.history)) {
+              loaded.history = parsed.history
+                .filter(function (h) { return h && typeof h === 'object' && typeof h.taskId === 'string'; })
+                .map(function (h) {
+                  return {
+                    taskId: h.taskId,
+                    startedAt: typeof h.startedAt === 'string' ? h.startedAt : null,
+                    endedAt: typeof h.endedAt === 'string' ? h.endedAt : null,
+                    outcome: h.outcome === 'replaced' ? 'replaced' : 'completed',
+                  };
+                });
+            }
+          }
+        }
+        state = loaded;
+      } catch (e) {
+        console.error('Central Mission: failed to load saved state.', e);
+        snack(t('SNACK.LOAD_FAILED'), 'ERROR');
+      }
+    }
+
+    async function saveState() {
+      try {
+        await PluginAPI.persistDataSynced(JSON.stringify(state));
+      } catch (e) {
+        console.error('Central Mission: failed to save state.', e);
+        snack(t('SNACK.SAVE_FAILED'), 'ERROR');
+      }
+    }
+
+    function topTasks() {
+      return tasksCache.filter(function (t) { return !t.parentId && !t.isDone; });
+    }
+
+    function findTask(id) {
+      if (!id) return null;
+      return tasksCache.find(function (t) { return t.id === id; }) || null;
+    }
+
+    function subtasksOf(taskId) {
+      var parent = findTask(taskId);
+      var order = parent && Array.isArray(parent.subTaskIds) ? parent.subTaskIds : [];
+      return tasksCache
+        .filter(function (t) { return t.parentId === taskId; })
+        .sort(function (a, b) {
+          var ia = order.indexOf(a.id);
+          var ib = order.indexOf(b.id);
+          if (ia === -1 && ib === -1) return (a.created || 0) - (b.created || 0);
+          if (ia === -1) return 1;
+          if (ib === -1) return -1;
+          return ia - ib;
+        });
+    }
+
+    function renderEmpty() {
+      var options = topTasks().map(function (task) {
+        return '<option value="' + esc(task.id) + '">' + esc(task.title) + '</option>';
+      }).join('');
+
+      return '' +
+        '<section class="card mc-card">' +
+          '<p class="text-muted" style="margin:0 0 4px;">Central Mission</p>' +
+          '<h1 class="mc-title">' + esc(t('EMPTY.HEADLINE')) + '</h1>' +
+          '<p class="text-muted">' + esc(t('EMPTY.DESCRIPTION')) + '</p>' +
+
+          '<div class="field">' +
+            '<label for="mc-new-title">' + esc(t('EMPTY.CREATE_LABEL')) + '</label>' +
+            '<input id="mc-new-title" type="text" maxlength="200" placeholder="' + esc(t('EMPTY.CREATE_PLACEHOLDER')) + '" />' +
+          '</div>' +
+          '<div class="field">' +
+            '<label for="mc-new-notes">' + esc(t('EMPTY.NOTES_LABEL')) + '</label>' +
+            '<textarea id="mc-new-notes" rows="3" placeholder="' + esc(t('EMPTY.NOTES_PLACEHOLDER')) + '"></textarea>' +
+          '</div>' +
+          '<div class="actions">' +
+            '<button class="btn-primary" data-act="create">' + esc(t('EMPTY.SET')) + '</button>' +
+          '</div>' +
+
+          '<hr />' +
+          '<div class="field">' +
+            '<label for="mc-pick">' + esc(t('EMPTY.PICK_LABEL')) + '</label>' +
+            (options
+              ? '<select id="mc-pick"><option value="">' + esc(t('EMPTY.PICK_PLACEHOLDER')) + '</option>' + options + '</select>'
+              : '<p class="text-muted">' + esc(t('EMPTY.NO_TASKS')) + '</p>') +
+          '</div>' +
+          '<div class="actions">' +
+            '<button data-act="pick">' + esc(t('EMPTY.USE_PICKED')) + '</button>' +
+          '</div>' +
+        '</section>';
+    }
+
+    function renderEditForm(task) {
+      return '' +
+        '<div class="field">' +
+          '<label for="mc-edit-title">' + esc(t('EDIT.TITLE')) + '</label>' +
+          '<input id="mc-edit-title" type="text" maxlength="200" value="' + esc(task.title) + '" />' +
+        '</div>' +
+        '<div class="field">' +
+          '<label for="mc-edit-notes">' + esc(t('EDIT.NOTES')) + '</label>' +
+          '<textarea id="mc-edit-notes" rows="3">' + esc(task.notes || '') + '</textarea>' +
+        '</div>' +
+        '<div class="actions">' +
+          '<button class="btn-primary" data-act="save-edit">' + esc(t('EDIT.SAVE')) + '</button>' +
+          '<button class="btn-text" data-act="cancel-edit">' + esc(t('EDIT.CANCEL')) + '</button>' +
+        '</div>';
+    }
+
+    function renderSubtasks(subtasks) {
+      if (!subtasks.length) {
+        return '<p class="text-muted mc-empty">' + esc(t('SUBTASKS.EMPTY')) + '</p>';
+      }
+      var items = subtasks.map(function (s, i) {
+        if (editingSubtaskId === s.id) {
+          return '' +
+            '<li>' +
+              '<input id="mc-subtask-edit" data-id="' + esc(s.id) + '" type="text" maxlength="200" value="' + esc(s.title) + '" />' +
+              '<button data-act="save-subtask-edit" data-id="' + esc(s.id) + '">' + esc(t('EDIT.SAVE')) + '</button>' +
+              '<button class="btn-text" data-act="cancel-subtask-edit">' + esc(t('EDIT.CANCEL')) + '</button>' +
+            '</li>';
+        }
+        return '' +
+          '<li>' +
+            '<input type="checkbox" data-act="toggle-subtask" data-id="' + esc(s.id) + '" ' + (s.isDone ? 'checked' : '') + ' aria-label="' + esc(t('SUBTASKS.COMPLETE_ARIA')) + '" />' +
+            '<span class="mc-st-title ' + (s.isDone ? 'mc-st-done' : '') + '" data-act="edit-subtask" data-id="' + esc(s.id) + '" role="button" tabindex="0" title="' + esc(t('SUBTASKS.EDIT_ARIA')) + '">' + esc(s.title) + '</span>' +
+            '<button class="btn-icon" data-act="move-subtask-up" data-id="' + esc(s.id) + '" ' + (i === 0 ? 'disabled' : '') + ' aria-label="' + esc(t('SUBTASKS.MOVE_UP_ARIA')) + '">↑</button>' +
+            '<button class="btn-icon" data-act="move-subtask-down" data-id="' + esc(s.id) + '" ' + (i === subtasks.length - 1 ? 'disabled' : '') + ' aria-label="' + esc(t('SUBTASKS.MOVE_DOWN_ARIA')) + '">↓</button>' +
+            '<button class="btn-icon btn-danger" data-act="delete-subtask" data-id="' + esc(s.id) + '" aria-label="' + esc(t('SUBTASKS.DELETE_ARIA')) + '">×</button>' +
+          '</li>';
+      }).join('');
+      return '<ul class="mc-subtasks">' + items + '</ul>';
+    }
+
+    function renderCurrent(task) {
+      var subtasks = subtasksOf(task.id);
+      var doneCount = subtasks.filter(function (s) { return s.isDone; }).length;
+      var total = subtasks.length;
+
+      return '' +
+        '<section class="card mc-card">' +
+          '<p class="text-muted" style="margin:0 0 4px;">' + esc(t('CURRENT.HEADLINE')) + '</p>' +
+          '<div class="mc-title">' + esc(task.title) + '</div>' +
+          (task.notes ? '<p class="mc-note text-muted">' + esc(task.notes) + '</p>' : '') +
+          '<p class="text-muted text-sm">' + esc(t('CURRENT.SINCE', { date: formatDate(state.startedAt || task.created) })) + '</p>' +
+
+          '<div style="margin-top:14px;">' +
+            '<div class="page-header" style="margin-bottom:4px;">' +
+              '<h2 style="margin:0;font-size:1rem;">' + esc(t('SUBTASKS.HEADING')) + '</h2>' +
+              '<span class="mc-progress text-muted">' + esc(t('SUBTASKS.PROGRESS', { done: doneCount, total: total })) + '</span>' +
+            '</div>' +
+            renderSubtasks(subtasks) +
+            '<div class="row">' +
+              '<input id="mc-subtask-title" type="text" maxlength="200" placeholder="' + esc(t('SUBTASKS.NEW_PLACEHOLDER')) + '" />' +
+              '<button data-act="add-subtask">' + esc(t('SUBTASKS.ADD')) + '</button>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="row mc-actions">' +
+            '<button class="btn-primary" data-act="complete">' + esc(t('CURRENT.COMPLETE')) + '</button>' +
+            '<button data-act="replace">' + esc(t('CURRENT.SWAP')) + '</button>' +
+            '<button class="btn-text" data-act="edit">' + esc(editMode ? t('CURRENT.CANCEL_EDIT') : t('CURRENT.EDIT')) + '</button>' +
+          '</div>' +
+
+          (editMode ? renderEditForm(task) : '') +
+        '</section>';
+    }
+
+    function renderHistory() {
+      var items = Array.isArray(state.history) ? state.history : [];
+      var body = items.length === 0
+        ? '<p class="text-muted mc-empty">' + esc(t('HISTORY.EMPTY')) + '</p>'
+        : '<ul class="list">' + items.map(function (h, index) {
+            var task = findTask(h.taskId);
+            var exists = !!task;
+            var isArchived = !!archivedIds[h.taskId];
+            var badge = h.outcome === 'replaced'
+              ? '<span class="mc-badge mc-badge-replaced">' + esc(t('HISTORY.REPLACED')) + '</span>'
+              : '<span class="mc-badge mc-badge-completed">' + esc(t('HISTORY.COMPLETED')) + '</span>';
+            var removedBadge = exists ? '' : '<span class="mc-badge mc-badge-removed">' + esc(t('HISTORY.TASK_DELETED')) + '</span>';
+            var archivedBadge = isArchived ? '<span class="mc-badge mc-badge-removed">' + esc(t('HISTORY.ARCHIVED')) + '</span>' : '';
+            var period = formatDate(h.startedAt) + (h.endedAt ? ' → ' + formatDate(h.endedAt) : '');
+            var title = exists ? task.title : t('HISTORY.ENDED');
+            var reopen = (exists && !isArchived)
+              ? '<button data-act="reopen-mission" data-index="' + index + '" title="' + esc(t('HISTORY.REOPEN_TITLE')) + '">' + esc(t('HISTORY.REOPEN')) + '</button>'
+              : '';
+            return '' +
+              '<li class="list-item">' +
+                '<div class="grow">' +
+                  '<div class="mc-history-title">' + esc(title) + badge + removedBadge + archivedBadge + '</div>' +
+                  '<div class="text-muted text-sm">' + esc(period) + '</div>' +
+                '</div>' +
+                '<div class="row">' +
+                  reopen +
+                  '<button class="btn-icon btn-danger" data-act="delete-mission" data-index="' + index + '" title="' + esc(exists ? t('HISTORY.DELETE_TASK_TITLE') : t('HISTORY.REMOVE_TITLE')) + '" aria-label="' + esc(t('HISTORY.DELETE_ARIA')) + '">×</button>' +
+                '</div>' +
+              '</li>';
+          }).join('') + '</ul>';
+
+      return '' +
+        '<details>' +
+          '<summary>' + esc(t('HISTORY.SUMMARY', { count: items.length })) + '</summary>' +
+          body +
+        '</details>';
+    }
+
+    var PRESERVED_FIELDS = ['mc-new-title', 'mc-new-notes', 'mc-edit-title', 'mc-edit-notes', 'mc-subtask-title', 'mc-subtask-edit'];
+
+    function render() {
+      var app = document.getElementById('mc-app');
+      var current = findTask(state.currentTaskId);
+
+      if (state.currentTaskId && !current) {
+        state.currentTaskId = null;
+        state.startedAt = null;
+        saveState();
+      }
+
+      var preserved = {};
+      PRESERVED_FIELDS.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        if (id === 'mc-subtask-edit' && el.getAttribute('data-id') !== editingSubtaskId) return;
+        preserved[id] = { value: el.value, start: el.selectionStart, end: el.selectionEnd };
+      });
+      var activeId = document.activeElement && document.activeElement.id;
+
+      app.innerHTML = (state.currentTaskId && current ? renderCurrent(current) : renderEmpty()) + renderHistory();
+      bindEvents();
+
+      PRESERVED_FIELDS.forEach(function (id) {
+        var el = document.getElementById(id);
+        var saved = preserved[id];
+        if (!el || !saved) return;
+        el.value = saved.value;
+        if (id === activeId) {
+          el.focus();
+          try { el.setSelectionRange(saved.start, saved.end); } catch (e) {}
+        }
+      });
+
+      if (editingSubtaskId) {
+        var editInput = document.getElementById('mc-subtask-edit');
+        if (editInput && editInput !== document.activeElement) editInput.focus();
+      }
+    }
+
+    async function refresh() {
+      try {
+
+        var active = await PluginAPI.getTasks();
+        var archived = null;
+        try { archived = await PluginAPI.getArchivedTasks(); } catch (e) {}
+        var byId = {};
+        archivedIds = {};
+        active.concat(archived || []).forEach(function (task) { byId[task.id] = task; });
+        (archived || []).forEach(function (task) { archivedIds[task.id] = true; });
+        tasksCache = Object.keys(byId).map(function (k) { return byId[k]; });
+
+
+
+        if (archived) {
+          var before = state.history.length;
+          state.history = state.history.filter(function (h) { return !h.taskId || !!byId[h.taskId]; });
+          if (state.history.length !== before) await saveState();
+        }
+
+        render();
+      } catch (e) {
+        console.error('Central Mission: failed to read tasks.', e);
+        snack(t('SNACK.READ_FAILED'), 'ERROR');
+      }
+    }
+
+
+
+    async function syncFromHost() {
+      await loadState();
+      await refresh();
+    }
+    try {
+      PluginAPI.registerHook(PluginAPI.Hooks.DATA_CHANGED, syncFromHost);
+      PluginAPI.registerHook(PluginAPI.Hooks.TASK_COMPLETE, syncFromHost);
+      PluginAPI.registerHook(PluginAPI.Hooks.TASK_UPDATE, syncFromHost);
+      PluginAPI.registerHook(PluginAPI.Hooks.TASK_DELETE, syncFromHost);
+      if (PluginAPI.Hooks.PERSISTED_DATA_CHANGED) {
+        PluginAPI.registerHook(PluginAPI.Hooks.PERSISTED_DATA_CHANGED, syncFromHost);
+      }
+      if (PluginAPI.Hooks.LANGUAGE_CHANGE) {
+        PluginAPI.registerHook(PluginAPI.Hooks.LANGUAGE_CHANGE, async function (payload) {
+          var code = payload && (payload.code || payload.newLanguage);
+          if (typeof code === 'string' && code) LANG = code;
+          document.documentElement.lang = LANG;
+          await loadStrings();
+          render();
+        });
+      }
+    } catch (e) {}
+
+    async function setCurrent(taskId) {
+      state.currentTaskId = taskId;
+      state.startedAt = new Date().toISOString();
+      editMode = false;
+      editingSubtaskId = null;
+      await saveState();
+      await refresh();
+    }
+
+    async function createMission() {
+      var titleEl = document.getElementById('mc-new-title');
+      var notesEl = document.getElementById('mc-new-notes');
+      var title = (titleEl && titleEl.value || '').trim();
+      var notes = (notesEl && notesEl.value || '').trim();
+      if (!title) { snack(t('SNACK.NAME_REQUIRED'), 'WARNING'); if (titleEl) titleEl.focus(); return; }
+
+      try {
+
+        var id = await PluginAPI.addTask({ title: title, notes: notes, isIgnoreShortSyntax: true });
+        await setCurrent(id);
+        snack(t('SNACK.MISSION_SET'), 'SUCCESS');
+      } catch (e) {
+        console.error('Central Mission: failed to create task.', e);
+        snack(t('SNACK.CREATE_FAILED'), 'ERROR');
+      }
+    }
+
+    async function pickMission() {
+      var select = document.getElementById('mc-pick');
+      var id = select && select.value;
+      if (!id) { snack(t('SNACK.PICK_REQUIRED'), 'WARNING'); return; }
+      await setCurrent(id);
+      snack(t('SNACK.PICKED'), 'SUCCESS');
+    }
+
+    async function addSubtask() {
+      if (!state.currentTaskId) return;
+      var input = document.getElementById('mc-subtask-title');
+      var title = (input && input.value || '').trim();
+      if (!title) { if (input) input.focus(); return; }
+      try {
+        await PluginAPI.addTask({
+          title: title,
+          parentId: state.currentTaskId,
+          isIgnoreShortSyntax: true,
+        });
+        await refresh();
+      } catch (e) {
+        console.error('Central Mission: failed to create subtask.', e);
+        snack(t('SNACK.SUBTASK_CREATE_FAILED'), 'ERROR');
+      }
+    }
+
+    async function toggleSubtask(id) {
+      var st = findTask(id);
+      if (!st) return;
+      try {
+        await PluginAPI.updateTask(id, { isDone: !st.isDone });
+        await refresh();
+      } catch (e) {
+        console.error('Central Mission: failed to update subtask.', e);
+        snack(t('SNACK.SUBTASK_UPDATE_FAILED'), 'ERROR');
+      }
+    }
+
+    async function moveSubtask(id, delta) {
+      var parent = findTask(state.currentTaskId);
+      if (!parent) return;
+      var ids = Array.isArray(parent.subTaskIds)
+        ? parent.subTaskIds.slice()
+        : subtasksOf(parent.id).map(function (s) { return s.id; });
+      var visible = subtasksOf(parent.id).map(function (s) { return s.id; });
+      var vIndex = visible.indexOf(id);
+      if (vIndex === -1) return;
+      var neighbor = visible[vIndex + delta];
+      if (!neighbor) return;
+      var from = ids.indexOf(id);
+      var to = ids.indexOf(neighbor);
+      if (from === -1 || to === -1) return;
+      ids.splice(from, 1);
+      ids.splice(to, 0, id);
+      try {
+        await PluginAPI.reorderTasks(ids, parent.id, 'task');
+        await refresh();
+      } catch (e) {
+        console.error('Central Mission: failed to reorder subtasks.', e);
+        snack(t('SNACK.SUBTASK_REORDER_FAILED'), 'ERROR');
+      }
+    }
+
+    async function deleteSubtask(id) {
+      var st = findTask(id);
+      try {
+        var confirmed = await PluginAPI.openDialog({
+          title: t('DIALOG.DELETE_SUBTASK_TITLE'),
+          content: t('DIALOG.DELETE_SUBTASK_CONTENT', { title: st ? st.title : '' }),
+          okBtnLabel: t('DIALOG.DELETE'),
+          cancelBtnLabel: t('DIALOG.CANCEL'),
+        });
+        if (confirmed !== t('DIALOG.DELETE')) return;
+
+        await PluginAPI.deleteTask(id);
+        await refresh();
+      } catch (e) {
+        console.error('Central Mission: failed to delete subtask.', e);
+        snack(t('SNACK.SUBTASK_DELETE_FAILED'), 'ERROR');
+      }
+    }
+
+    async function saveSubtaskEdit(id) {
+      var input = document.getElementById('mc-subtask-edit');
+      var title = (input && input.value || '').trim();
+      if (!title) { snack(t('SNACK.TITLE_REQUIRED'), 'WARNING'); if (input) input.focus(); return; }
+      try {
+        await PluginAPI.updateTask(id, { title: title }, { isIgnoreShortSyntax: true });
+        editingSubtaskId = null;
+        await refresh();
+      } catch (e) {
+        console.error('Central Mission: failed to update subtask.', e);
+        snack(t('SNACK.SUBTASK_UPDATE_FAILED'), 'ERROR');
+      }
+    }
+
+    async function saveEdit() {
+      var task = findTask(state.currentTaskId);
+      if (!task) return;
+      var titleEl = document.getElementById('mc-edit-title');
+      var notesEl = document.getElementById('mc-edit-notes');
+      var title = (titleEl && titleEl.value || '').trim();
+      var notes = (notesEl && notesEl.value || '').trim();
+      if (!title) { snack(t('SNACK.TITLE_REQUIRED'), 'WARNING'); return; }
+      try {
+        await PluginAPI.updateTask(task.id, { title: title, notes: notes }, { isIgnoreShortSyntax: true });
+        editMode = false;
+        await refresh();
+        snack(t('SNACK.UPDATED'), 'SUCCESS');
+      } catch (e) {
+        console.error('Central Mission: failed to edit mission.', e);
+        snack(t('SNACK.UPDATE_FAILED'), 'ERROR');
+      }
+    }
+
+    async function finishMission(outcome) {
+      var task = findTask(state.currentTaskId);
+      if (!task) return;
+
+      var entry = {
+        taskId: task.id,
+        startedAt: state.startedAt || new Date(task.created || Date.now()).toISOString(),
+        endedAt: new Date().toISOString(),
+        outcome: outcome,
+      };
+      try {
+        if (outcome === 'completed') {
+          await PluginAPI.updateTask(task.id, { isDone: true });
+        }
+        state.history.unshift(entry);
+        state.currentTaskId = null;
+        state.startedAt = null;
+        editMode = false;
+        await saveState();
+        await refresh();
+        snack(
+          outcome === 'completed' ? t('SNACK.FINISHED_COMPLETED') : t('SNACK.FINISHED_REPLACED'),
+          'SUCCESS'
+        );
+      } catch (e) {
+        console.error('Central Mission: failed to finish mission.', e);
+        snack(t('SNACK.FINISH_FAILED'), 'ERROR');
+      }
+    }
+
+    async function reopenMission(index) {
+      var entry = state.history[index];
+      if (!entry || !entry.taskId) return;
+      try {
+        var task = findTask(entry.taskId);
+        if (!task) {
+          snack(t('SNACK.TASK_GONE'), 'WARNING');
+          return;
+        }
+        await PluginAPI.updateTask(task.id, { isDone: false });
+        state.history.splice(index, 1);
+        state.currentTaskId = task.id;
+        state.startedAt = entry.startedAt || new Date().toISOString();
+        await saveState();
+        await refresh();
+        snack(t('SNACK.REOPENED'), 'SUCCESS');
+      } catch (e) {
+        console.error('Central Mission: failed to reopen mission.', e);
+        snack(t('SNACK.REOPEN_FAILED'), 'ERROR');
+      }
+    }
+
+    async function deleteMission(index) {
+      var entry = state.history[index];
+      if (!entry || !entry.taskId) return;
+      try {
+        var task = findTask(entry.taskId);
+        var isArchived = !!archivedIds[entry.taskId];
+        var confirmed = await PluginAPI.openDialog({
+          title: t('DIALOG.DELETE_MISSION_TITLE'),
+          content: task && !isArchived
+            ? t('DIALOG.DELETE_MISSION_CONTENT', { title: task.title })
+            : t('DIALOG.REMOVE_MISSION_CONTENT'),
+          okBtnLabel: t('DIALOG.DELETE'),
+          cancelBtnLabel: t('DIALOG.CANCEL'),
+        });
+        if (confirmed !== t('DIALOG.DELETE')) return;
+
+        if (task && !isArchived) {
+          await PluginAPI.deleteTask(entry.taskId);
+        }
+        state.history.splice(index, 1);
+        await saveState();
+        await refresh();
+        snack(t('SNACK.DELETED'), 'SUCCESS');
+      } catch (e) {
+        console.error('Central Mission: failed to delete mission.', e);
+        snack(t('SNACK.DELETE_FAILED'), 'ERROR');
+      }
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('[data-act]').forEach(function (el) {
+        var act = el.getAttribute('data-act');
+        var id = el.getAttribute('data-id');
+
+        if (act === 'create') el.addEventListener('click', createMission);
+        else if (act === 'pick') el.addEventListener('click', pickMission);
+        else if (act === 'add-subtask') el.addEventListener('click', addSubtask);
+        else if (act === 'toggle-subtask') el.addEventListener('change', function () { toggleSubtask(id); });
+        else if (act === 'edit-subtask') {
+          el.addEventListener('click', function () { editingSubtaskId = id; render(); });
+          el.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); editingSubtaskId = id; render(); }
+          });
+        }
+        else if (act === 'save-subtask-edit') el.addEventListener('click', function () { saveSubtaskEdit(id); });
+        else if (act === 'cancel-subtask-edit') el.addEventListener('click', function () { editingSubtaskId = null; render(); });
+        else if (act === 'move-subtask-up') el.addEventListener('click', function () { moveSubtask(id, -1); });
+        else if (act === 'move-subtask-down') el.addEventListener('click', function () { moveSubtask(id, 1); });
+        else if (act === 'delete-subtask') el.addEventListener('click', function () { deleteSubtask(id); });
+        else if (act === 'complete') el.addEventListener('click', function () { finishMission('completed'); });
+        else if (act === 'replace') el.addEventListener('click', function () { finishMission('replaced'); });
+        else if (act === 'reopen-mission') el.addEventListener('click', function () { reopenMission(parseInt(el.getAttribute('data-index'), 10)); });
+        else if (act === 'delete-mission') el.addEventListener('click', function () { deleteMission(parseInt(el.getAttribute('data-index'), 10)); });
+        else if (act === 'edit') el.addEventListener('click', function () { editMode = !editMode; render(); });
+        else if (act === 'save-edit') el.addEventListener('click', saveEdit);
+        else if (act === 'cancel-edit') el.addEventListener('click', function () { editMode = false; render(); });
+      });
+
+      var subtaskInput = document.getElementById('mc-subtask-title');
+      if (subtaskInput) {
+        subtaskInput.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') { e.preventDefault(); addSubtask(); }
+        });
+      }
+      var subtaskEditInput = document.getElementById('mc-subtask-edit');
+      if (subtaskEditInput) {
+        subtaskEditInput.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') { e.preventDefault(); saveSubtaskEdit(subtaskEditInput.getAttribute('data-id')); }
+          else if (e.key === 'Escape') { editingSubtaskId = null; render(); }
+        });
+      }
+      var newTitleInput = document.getElementById('mc-new-title');
+      if (newTitleInput) {
+        newTitleInput.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') { e.preventDefault(); createMission(); }
+        });
+      }
+    }
+
+    (async function init() {
+      await loadLanguage();
+      await loadStrings();
+      var loading = document.getElementById('mc-loading');
+      if (loading) loading.textContent = t('LOADING');
+      await loadState();
+      await refresh();
+    })();
+  </script>
+</body>
+</html>
