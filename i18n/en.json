@@ -1,0 +1,94 @@
+{
+  "LOADING": "Loading…",
+  "EMPTY": {
+    "HEADLINE": "What is your central mission right now?",
+    "DESCRIPTION": "One mission at a time: your main commitment right now. It stays a normal Super Productivity task, with real subtasks.",
+    "CREATE_LABEL": "Create a new mission",
+    "CREATE_PLACEHOLDER": "e.g. Finish my thesis",
+    "NOTES_LABEL": "Notes (optional)",
+    "NOTES_PLACEHOLDER": "Why does it matter? What is the next step?",
+    "SET": "Set as mission",
+    "PICK_LABEL": "Or pick an existing task",
+    "PICK_PLACEHOLDER": "Select…",
+    "NO_TASKS": "No active tasks to choose from.",
+    "USE_PICKED": "Use selected task"
+  },
+  "EDIT": {
+    "TITLE": "Title",
+    "NOTES": "Notes",
+    "SAVE": "Save",
+    "CANCEL": "Cancel"
+  },
+  "SUBTASKS": {
+    "EMPTY": "No subtasks yet. Break the mission into small steps.",
+    "COMPLETE_ARIA": "Complete subtask",
+    "DELETE_ARIA": "Delete subtask",
+    "EDIT_ARIA": "Edit subtask",
+    "MOVE_UP_ARIA": "Move subtask up",
+    "MOVE_DOWN_ARIA": "Move subtask down",
+    "NEW_PLACEHOLDER": "New subtask…",
+    "ADD": "Add",
+    "HEADING": "Subtasks",
+    "PROGRESS": "{{done}}/{{total}} done"
+  },
+  "CURRENT": {
+    "HEADLINE": "Your central mission",
+    "SINCE": "Since {{date}}",
+    "COMPLETE": "Complete mission",
+    "SWAP": "Swap mission",
+    "EDIT": "Edit",
+    "CANCEL_EDIT": "Cancel edit"
+  },
+  "HISTORY": {
+    "EMPTY": "No missions in history yet.",
+    "SUMMARY": "History ({{count}})",
+    "ENDED": "Ended mission",
+    "COMPLETED": "completed",
+    "REPLACED": "replaced",
+    "TASK_DELETED": "task deleted",
+    "ARCHIVED": "archived",
+    "REOPEN": "Reopen",
+    "REOPEN_TITLE": "Mark as not done and make it the current mission",
+    "DELETE_TASK_TITLE": "Delete mission task",
+    "REMOVE_TITLE": "Remove from history",
+    "DELETE_ARIA": "Delete mission"
+  },
+  "DIALOG": {
+    "DELETE_SUBTASK_TITLE": "Delete subtask",
+    "DELETE_SUBTASK_CONTENT": "Permanently delete the subtask \"{{title}}\"?",
+    "DELETE_MISSION_TITLE": "Delete mission",
+    "DELETE_MISSION_CONTENT": "Permanently delete the mission task \"{{title}}\"? This also deletes its subtasks.",
+    "REMOVE_MISSION_CONTENT": "Remove this mission from history? The task cannot be deleted by the plugin.",
+    "DELETE": "Delete",
+    "CANCEL": "Cancel"
+  },
+  "SNACK": {
+    "LOAD_FAILED": "Could not load the saved state.",
+    "SAVE_FAILED": "Could not save the state.",
+    "READ_FAILED": "Could not read tasks from Super Productivity.",
+    "NAME_REQUIRED": "Give the mission a name.",
+    "MISSION_SET": "Mission set. It is also in your tasks.",
+    "CREATE_FAILED": "Could not create the mission.",
+    "PICK_REQUIRED": "Choose an existing task.",
+    "PICKED": "Task selected as the central mission.",
+    "SUBTASK_CREATE_FAILED": "Could not create the subtask.",
+    "SUBTASK_UPDATE_FAILED": "Could not update the subtask.",
+    "SUBTASK_DELETE_FAILED": "Could not delete the subtask.",
+    "SUBTASK_REORDER_FAILED": "Could not reorder the subtasks.",
+    "TITLE_REQUIRED": "The title cannot be empty.",
+    "UPDATED": "Mission updated.",
+    "UPDATE_FAILED": "Could not update the mission.",
+    "FINISHED_COMPLETED": "Mission completed. Pick the next one.",
+    "FINISHED_REPLACED": "Mission swapped. Pick the next one.",
+    "FINISH_FAILED": "Could not finish the mission.",
+    "TASK_GONE": "The task no longer exists in Super Productivity.",
+    "REOPENED": "Mission reopened: it is central again.",
+    "REOPEN_FAILED": "Could not reopen the mission.",
+    "DELETED": "Mission deleted.",
+    "DELETE_FAILED": "Could not delete the mission."
+  },
+  "PLUGIN_SNACK": {
+    "COMPLETED_OUTSIDE": "Mission completed outside the plugin. Pick the next one.",
+    "DELETED_OUTSIDE": "Mission task deleted outside the plugin: entry removed from history."
+  }
+}
