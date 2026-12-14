@@ -1,0 +1,94 @@
+{
+  "LOADING": "Carregando…",
+  "EMPTY": {
+    "HEADLINE": "Qual é a sua missão central agora?",
+    "DESCRIPTION": "Uma missão por vez: seu compromisso principal agora. Ela continua sendo uma tarefa normal do Super Productivity, com subtarefas reais.",
+    "CREATE_LABEL": "Criar nova missão",
+    "CREATE_PLACEHOLDER": "Ex.: Concluir meu TCC",
+    "NOTES_LABEL": "Notas (opcional)",
+    "NOTES_PLACEHOLDER": "Por que isso importa? Qual o próximo passo?",
+    "SET": "Definir como missão",
+    "PICK_LABEL": "Ou escolher uma tarefa existente",
+    "PICK_PLACEHOLDER": "Selecione…",
+    "NO_TASKS": "Não há tarefas ativas para escolher.",
+    "USE_PICKED": "Usar tarefa escolhida"
+  },
+  "EDIT": {
+    "TITLE": "Título",
+    "NOTES": "Notas",
+    "SAVE": "Salvar",
+    "CANCEL": "Cancelar"
+  },
+  "SUBTASKS": {
+    "EMPTY": "Sem subtarefas ainda. Quebre a missão em passos pequenos.",
+    "COMPLETE_ARIA": "Concluir subtarefa",
+    "DELETE_ARIA": "Excluir subtarefa",
+    "EDIT_ARIA": "Editar subtarefa",
+    "MOVE_UP_ARIA": "Mover subtarefa para cima",
+    "MOVE_DOWN_ARIA": "Mover subtarefa para baixo",
+    "NEW_PLACEHOLDER": "Nova subtarefa…",
+    "ADD": "Adicionar",
+    "HEADING": "Subtarefas",
+    "PROGRESS": "{{done}}/{{total}} concluídas"
+  },
+  "CURRENT": {
+    "HEADLINE": "Sua missão central agora",
+    "SINCE": "Desde {{date}}",
+    "COMPLETE": "Concluir missão",
+    "SWAP": "Trocar missão",
+    "EDIT": "Editar",
+    "CANCEL_EDIT": "Cancelar edição"
+  },
+  "HISTORY": {
+    "EMPTY": "Nenhuma missão no histórico ainda.",
+    "SUMMARY": "Histórico ({{count}})",
+    "ENDED": "Missão encerrada",
+    "COMPLETED": "concluída",
+    "REPLACED": "substituída",
+    "TASK_DELETED": "tarefa removida",
+    "ARCHIVED": "arquivada",
+    "REOPEN": "Reabrir",
+    "REOPEN_TITLE": "Desmarcar como concluída e voltar a ser missão atual",
+    "DELETE_TASK_TITLE": "Excluir tarefa-missão",
+    "REMOVE_TITLE": "Remover do histórico",
+    "DELETE_ARIA": "Excluir missão"
+  },
+  "DIALOG": {
+    "DELETE_SUBTASK_TITLE": "Excluir subtarefa",
+    "DELETE_SUBTASK_CONTENT": "Excluir permanentemente a subtarefa \"{{title}}\"?",
+    "DELETE_MISSION_TITLE": "Excluir missão",
+    "DELETE_MISSION_CONTENT": "Excluir permanentemente a tarefa-missão \"{{title}}\"? Isso também apaga as subtarefas dela.",
+    "REMOVE_MISSION_CONTENT": "Remover esta missão do histórico? A tarefa não pode ser excluída pelo plugin.",
+    "DELETE": "Excluir",
+    "CANCEL": "Cancelar"
+  },
+  "SNACK": {
+    "LOAD_FAILED": "Não foi possível carregar o estado salvo.",
+    "SAVE_FAILED": "Não foi possível salvar o estado.",
+    "READ_FAILED": "Não foi possível ler as tarefas do Super Productivity.",
+    "NAME_REQUIRED": "Dê um nome para a missão.",
+    "MISSION_SET": "Missão definida. Ela também está nas suas tarefas.",
+    "CREATE_FAILED": "Não foi possível criar a missão.",
+    "PICK_REQUIRED": "Escolha uma tarefa existente.",
+    "PICKED": "Tarefa escolhida como missão central.",
+    "SUBTASK_CREATE_FAILED": "Não foi possível criar a subtarefa.",
+    "SUBTASK_UPDATE_FAILED": "Não foi possível atualizar a subtarefa.",
+    "SUBTASK_DELETE_FAILED": "Não foi possível excluir a subtarefa.",
+    "SUBTASK_REORDER_FAILED": "Não foi possível reordenar as subtarefas.",
+    "TITLE_REQUIRED": "O título não pode ficar vazio.",
+    "UPDATED": "Missão atualizada.",
+    "UPDATE_FAILED": "Não foi possível editar a missão.",
+    "FINISHED_COMPLETED": "Missão concluída. Defina a próxima.",
+    "FINISHED_REPLACED": "Missão substituída. Defina a próxima.",
+    "FINISH_FAILED": "Não foi possível finalizar a missão.",
+    "TASK_GONE": "A tarefa não existe mais no Super Productivity.",
+    "REOPENED": "Missão reaberta: ela voltou a ser a missão atual.",
+    "REOPEN_FAILED": "Não foi possível reabrir a missão.",
+    "DELETED": "Missão excluída.",
+    "DELETE_FAILED": "Não foi possível excluir a missão."
+  },
+  "PLUGIN_SNACK": {
+    "COMPLETED_OUTSIDE": "Missão concluída fora do plugin. Defina a próxima.",
+    "DELETED_OUTSIDE": "Tarefa-missão excluída fora do plugin: entrada removida do histórico."
+  }
+}
