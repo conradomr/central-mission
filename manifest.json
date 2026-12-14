@@ -1,0 +1,28 @@
+{
+  "id": "central-mission",
+  "name": "Central Mission",
+  "version": "1.0.0",
+  "manifestVersion": 1,
+  "minSupVersion": "19.0.0",
+  "description": "Keeps one long-term mission in view, with its real subtasks and a minimal history of references. Stays in sync with tasks completed or deleted outside the plugin. Fully offline.",
+  "author": "Conrado Rosa",
+  "hooks": ["taskComplete", "taskUpdate", "taskDelete", "dataChanged", "languageChange"],
+  "i18n": {
+    "languages": ["en", "pt-br"]
+  },
+  "dataSharing": [],
+  "permissions": [
+    "showIndexHtmlAsView",
+    "persistDataSynced",
+    "showSnack",
+    "openDialog",
+    "getTasks",
+    "getArchivedTasks",
+    "addTask",
+    "updateTask",
+    "deleteTask"
+  ],
+  "iFrame": true,
+  "isSkipMenuEntry": true,
+  "icon": "icon.svg"
+}
