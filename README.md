@@ -1,14 +1,13 @@
 <p align="center">
-  <img src="icon.svg" width="72" height="72" alt="Central Mission icon" />
+  <img src="banner.svg" alt="Central Mission – One mission at a time." width="100%" />
 </p>
-
-<h1 align="center">Central Mission</h1>
-
-<p align="center">One mission at a time.</p>
 
 <p align="center">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square" />
-  <img alt="Super Productivity plugin" src="https://img.shields.io/badge/Super%20Productivity-plugin-26a69a?style=flat-square" />
+  <img alt="Super Productivity 19+" src="https://img.shields.io/badge/Super%20Productivity-%E2%89%A519-26a69a?style=flat-square" />
+  <img alt="Version 1.0.1" src="https://img.shields.io/badge/version-1.0.1-4F46E5?style=flat-square" />
+  <img alt="Languages: English, Portuguese (Brazil)" src="https://img.shields.io/badge/languages-en%20%7C%20pt--BR-0EA5E9?style=flat-square" />
+  <img alt="Offline: no network access" src="https://img.shields.io/badge/offline-no%20network-6E7781?style=flat-square" />
 </p>
 
 ---
@@ -16,6 +15,21 @@
 **Central Mission** is a small, local plugin for
 [Super Productivity](https://github.com/super-productivity/super-productivity)
 that keeps one commitment in view.
+
+## Contents
+
+**Overview**
+
+- [What's the difference from focus?](#whats-the-difference-from-focus)
+- [Why it helps](#why-it-helps)
+- [How to install](#how-to-install)
+- [How to use](#how-to-use)
+- [What you need to know](#what-you-need-to-know)
+
+**Technical**
+
+- [Packaging](#packaging)
+- [License](#license)
 
 ## What's the difference from focus?
 
@@ -50,11 +64,12 @@ You can switch focus as often as you need. The mission stays until you complete 
 
 Requires Super Productivity **19.0.0** or newer.
 
-Central Mission will be submitted to the official Super Productivity community
-plugins list. Once it is listed, you can install it directly from
-**Settings → Plugins → Community**; until then, use the ZIP above.
+Central Mission has been submitted to the official Super Productivity
+community plugins list. Once it is listed, you can install it directly from
+**Settings → Plugins → Community**; if it is not showing up there yet, use the
+ZIP above with **Install from file**.
 
-## Usage
+## How to use
 
 1. Create a mission or pick an existing task.
 2. Break it into small steps as subtasks.
@@ -65,36 +80,21 @@ plugins list. Once it is listed, you can install it directly from
 Archived tasks cannot be reopened through the plugin API, so they show as
 _archived_.
 
-## Data
+## What you need to know
 
-The Super Productivity task is the source of truth. The plugin stores only the
-current mission id, its start date, and a history of `taskId`, dates and outcome.
-Titles, notes and subtasks never leave the app. Hooks keep the view in sync with
-changes made elsewhere.
+**Data** — The Super Productivity task is the source of truth. The plugin stores
+only the current mission id, its start date, and a history of `taskId`, dates and
+outcome. Titles, notes and subtasks never leave the app, and hooks keep the view
+in sync with changes made elsewhere.
 
-## Limitations
+**Permissions** — `showIndexHtmlAsView`, `persistDataSynced`, `showSnack`,
+`openDialog`, `getTasks`, `getArchivedTasks`, `addTask`, `updateTask`,
+`deleteTask`. No network or system access.
 
-- The navigation entry's position is controlled by the app, not the plugin.
-- Archived tasks cannot be unarchived through plugin APIs.
+**Languages** — English and Portuguese (Brazil), following the language selected
+in Super Productivity.
 
-## Project structure
-
-```
-central-mission/
-├── manifest.json
-├── plugin.js
-├── index.html
-├── icon.svg
-├── i18n/
-│   ├── en.json
-│   └── pt-br.json
-├── scripts/
-│   └── pack.py
-├── .gitignore
-├── LICENSE
-├── ICONS-LICENSE
-└── README.md
-```
+---
 
 ## Packaging
 
@@ -104,18 +104,6 @@ python3 scripts/pack.py
 
 Builds `central-mission.zip` and prints its SHA-256, which is what a community
 listing needs.
-
-## Languages
-
-The interface is available in English and Portuguese (Brazil), following the
-language selected in Super Productivity.
-
-## Permissions
-
-`showIndexHtmlAsView`, `persistDataSynced`, `showSnack`, `openDialog`, `getTasks`,
-`getArchivedTasks`, `addTask`, `updateTask`, `deleteTask`.
-
-No network or system access.
 
 ## License
 
