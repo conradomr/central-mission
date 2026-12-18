@@ -480,6 +480,7 @@
           parentId: state.currentTaskId,
           isIgnoreShortSyntax: true,
         });
+        if (input) { input.value = ''; input.focus(); }
         await refresh();
       } catch (e) {
         console.error('Central Mission: failed to create subtask.', e);
@@ -586,24 +587,53 @@
         endedAt: new Date().toISOString(),
         outcome: outcome,
       };
+      var prev = {
+        history: state.history.slice(),
+        currentTaskId: state.currentTaskId,
+        startedAt: state.startedAt,
+        editMode: editMode,
+      };
+
+      // Persist the finished state before completing the task, so the
+      // TASK_COMPLETE/TASK_UPDATE hooks fired by updateTask already see
+      // currentTaskId cleared and do not report a completion "outside".
+      state.history.unshift(entry);
+      state.currentTaskId = null;
+      state.startedAt = null;
+      editMode = false;
+      try {
+        await saveState();
+      } catch (e) {
+        state.history = prev.history;
+        state.currentTaskId = prev.currentTaskId;
+        state.startedAt = prev.startedAt;
+        editMode = prev.editMode;
+        console.error('Central Mission: failed to save finished mission.', e);
+        snack(t('SNACK.FINISH_FAILED'), 'ERROR');
+        return;
+      }
+
       try {
         if (outcome === 'completed') {
           await PluginAPI.updateTask(task.id, { isDone: true });
         }
-        state.history.unshift(entry);
-        state.currentTaskId = null;
-        state.startedAt = null;
-        editMode = false;
-        await saveState();
-        await refresh();
-        snack(
-          outcome === 'completed' ? t('SNACK.FINISHED_COMPLETED') : t('SNACK.FINISHED_REPLACED'),
-          'SUCCESS'
-        );
       } catch (e) {
+        state.history = prev.history;
+        state.currentTaskId = prev.currentTaskId;
+        state.startedAt = prev.startedAt;
+        editMode = prev.editMode;
+        try { await saveState(); } catch (_) {}
+        await refresh();
         console.error('Central Mission: failed to finish mission.', e);
         snack(t('SNACK.FINISH_FAILED'), 'ERROR');
+        return;
       }
+
+      await refresh();
+      snack(
+        outcome === 'completed' ? t('SNACK.FINISHED_COMPLETED') : t('SNACK.FINISHED_REPLACED'),
+        'SUCCESS'
+      );
     }
 
     async function reopenMission(index) {
